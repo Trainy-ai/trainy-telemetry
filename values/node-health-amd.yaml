@@ -273,6 +273,20 @@ remediation:
     # Ready again the condition clears and recovery validates it.
     # Same gate as the NVIDIA standard.
     NodeNotReady:     {taint: true}
+    # Most of a Ready node's checks (at least 5, and at least three quarters
+    # of them) have been Unknown for longer than
+    # remediation.checksUnknownAfter (10m): they cannot run on the host, so
+    # nothing on it can report a fault. A failing root disk does this -- the
+    # kubelet stays up from memory while every check and every new pod hangs.
+    # Three quarters, not half: a host that hands its GPUs to vfio-pci on
+    # purpose leaves about half its checks Unknown. Written by the controller,
+    # not trainy-npd, and held back while 3 or more Ready nodes are in the
+    # same state at once (a check release that cannot run takes every node it
+    # reaches). Escalate: in Provider mode the taint is the provider's request
+    # to repair or replace the host, and once fewer checks are Unknown than it
+    # takes to raise it the condition clears and recovery validates it.
+    # Same gate as the NVIDIA standard.
+    ChecksUnknown:    {taint: true}
     # The node cannot complete an HTTPS request to ANY configured target for
     # most of a 10-cycle window (~10 minutes). The name says Https, not Tls,
     # on purpose: the check fires on total unreachability at WHATEVER stage,
