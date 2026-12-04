@@ -251,7 +251,7 @@ remediation:
     # condition showing. A single site power event once braked 22 of 23 nodes
     # within a minute and cordoned every one.
     GpuPowerBrake:    {taint: true, clusterWide: {minNodes: 3, minFraction: 0.1, within: 5m}}
-    # Absolute GPU temperature ceiling (GPU_RAW_TEMP_MAX_C, default 83C), read
+    # Absolute GPU temperature ceiling (GPU_RAW_TEMP_MAX_C, default 86C), read
     # while the GPU is still climbing -- unlike GpuThermal, which by
     # construction cannot fire until the hardware is ALREADY capping clocks at
     # its 89-90C limit. The workload is the heat source, so this is the
@@ -308,6 +308,30 @@ remediation:
     # overrides RdmaLink to report-only). Read by mlxlink.
     # SENSOR OFF HERE (npd.checks.mlxlinkPhy: false): dead setting.
     RdmaOpticFault:   {taint: false}
+    # A port added uncorrected (post-FEC) errors, or its firmware Link Down
+    # Counter rose by two or more, inside 24 hours (the same window on every
+    # cluster; a cluster may only hold a listed port longer, with
+    # MLXLINK_LINK_HOLD_HOURS). This is the rule a provider's per-port mlxlink
+    # sweep lists a link for repair by, and it is stricter than the spec: 16
+    # errors in 18 hours on a 400G rail is far inside the 802.3 budget and
+    # still raises it. Report-only for that reason. The cordon for a link that
+    # is out of spec is RdmaEffectiveBer's, and on the sweep this was written
+    # against (2026-12-02) the rule named 39 healthy nodes of one cluster,
+    # about a tenth of it. Read by mlxlink (npd.checks.mlxlinkPhy), which the
+    # chart ships off.
+    # SENSOR OFF HERE (npd.checks.mlxlinkPhy: false): dead setting.
+    RdmaLinkErrors:   {taint: false}
+    # An Active port with a weak physical signal: raw (pre-FEC) BER above
+    # 1e-6, an Rx lane below -3 dBm on two readings in a row, or mlxlink's own
+    # "Bad signal integrity". None of these is a fault yet: RS-FEC corrects a
+    # raw rate well past 1e-6 (all seven ports a provider sweep listed for it
+    # on 2026-12-02 had added no uncorrected error), a -40 dBm reading on a
+    # live link is usually the module's power monitor, and the recommendation
+    # is mlxlink's heuristic. Report-only: it is the early list to clean or
+    # reseat an optic from, the other half of the provider's repair list. Read
+    # by mlxlink (npd.checks.mlxlinkPhy).
+    # SENSOR OFF HERE (npd.checks.mlxlinkPhy: false): dead setting.
+    RdmaLinkSignal:   {taint: false}
     # A link flap rebuilt a RoCE port's GID table with a hole, so the routable
     # v2 GID moved (e.g. index 3 -> 4). The port is not broken -- the node
     # runs collectives at full bandwidth under GID auto-detection -- but
