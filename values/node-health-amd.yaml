@@ -136,6 +136,9 @@ remediation:
     GpuXid:           null
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
+    GpuXidWarn:       null
+    # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
+    # read on an AMD GPU.
     GpuEcc:           null
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
