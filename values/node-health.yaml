@@ -230,8 +230,17 @@ remediation:
     # Uncorrectable ECC, or correctable ECC climbing fast. A reboot clears
     # more fault classes than an in-place GPU reset.
     GpuEcc:           {taint: true}
-    # Uncorrectable ECC row remaps; the remap takes effect on reset.
+    # A row remap that FAILED (no spare row left: an RMA candidate), or more
+    # uncorrectable remapped rows than ROW_REMAP_UNCORRECTABLE_LIMIT. A remap
+    # merely waiting for its reset is GpuRowRemapPending.
     GpuRowRemap:      {taint: true}
+    # A spare row is staged for a bad one and takes effect on the next GPU
+    # reset (the kernel logs it as Xid 63). Until then ECC keeps correcting
+    # the row, so the job on the GPU is not hurt: the node takes no new pods
+    # and is rebooted once its jobs finish, instead of killing them to apply
+    # the repair now. A remap after an UNCORRECTABLE error also raises GpuXid
+    # (Xid 48/94/95) and GpuEcc, which hand the node off at once.
+    GpuRowRemapPending: {taint: true, waitForIdle: true}
     # NVSwitch fabric fault, unless the SXid is on the benign allowlist.
     GpuFabricMgr:     {taint: true}
     # PCIe link degradation; a cycle sometimes retrains it.

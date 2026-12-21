@@ -148,6 +148,9 @@ remediation:
     GpuRowRemap:      null
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
+    GpuRowRemapPending: null
+    # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
+    # read on an AMD GPU.
     GpuFabricMgr:     null
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
