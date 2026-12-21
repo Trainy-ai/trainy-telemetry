@@ -205,6 +205,16 @@ remediation:
     # errors and trainy-npd filters them out first; only Xids from the last 24
     # hours count (#774).
     GpuXid:           {taint: true}
+    # The NVIDIA driver could not scrub freed GPU memory (_scrubCombinePages
+    # NV_ERR_NO_MEMORY in the kernel log) as a job holding nearly all of it
+    # exited. Afterwards one or two of the node's GPUs took no memory, so
+    # every 8-GPU job that landed did no work, while the node stayed Ready
+    # with every GPU visible and no Xid logged (two B300 nodes, 2026-12-18/19,
+    # 15 and 40 hours; neither recovered on its own). The check latches until
+    # reboot. A reboot reset the GPUs on one of them (2026-12-20); where
+    # remediation runs, the SDC rung after the reboot is what proves they take
+    # memory again.
+    GpuMemScrub:      {taint: true}
     # Xid 94 (contained memory error) that the Xid check reads as one job's
     # fault, not one GPU's memory: two or more of the node's GPUs logged it
     # within 5 seconds, the driver asked for no reset (RST: No, D-RST: No), no
@@ -263,14 +273,21 @@ remediation:
     # condition showing. A single site power event once braked 22 of 23 nodes
     # within a minute and cordoned every one.
     GpuPowerBrake:    {taint: true, clusterWide: {minNodes: 3, minFraction: 0.1, within: 5m}}
-    # Absolute GPU temperature ceiling (GPU_RAW_TEMP_MAX_C, default 86C), read
-    # while the GPU is still climbing -- unlike GpuThermal, which by
-    # construction cannot fire until the hardware is ALREADY capping clocks at
-    # its 89-90C limit. The workload is the heat source, so this is the
-    # canonical drain-gated condition: evict, hold the node out of service
-    # long enough to actually cool, then return it. The node is not broken and
-    # is never rebooted or handed to a provider (drain:true implies
-    # ForceDrain, which opts out of the provider handoff).
+    # The eviction temperature, one fixed number per GPU model (the table in
+    # passive_node_checks.py). A GPU has three points -- it starts trimming
+    # its clocks at max operating (GpuThermal, the warning), the hardware
+    # slowdown halves them a few degrees on, and a few more powers the GPU off
+    # with the job on it. The eviction sits between the first two, 1C under
+    # the hard slowdown: B300 89 / 90 / 91 / 94C (warning / eviction / hard
+    # slowdown / shutdown), B200 88 / 90 / 91 / 93C, GB300 87 / 88 / 89 / 92C,
+    # H100 and H200 87 / 88 / 89 / 95C. Until 2026-12-21 it was one flat 86C,
+    # under the warning on every one of them, so a job was evicted before its
+    # GPU had slowed at all. GPU_RAW_TEMP_MAX_C replaces the table with one
+    # flat number; a model not in it gets 86C. The workload is the heat
+    # source, so this is the canonical drain-gated condition: evict, hold the
+    # node out of service long enough to actually cool, then return it. The
+    # node is not broken and is never rebooted or handed to a provider
+    # (drain:true implies ForceDrain, which opts out of the provider handoff).
     # The standard arms it; evicting the workload IS the repair.
     GpuRawTemp:       {taint: true, drain: true, holdFor: 1h}
     #
@@ -610,6 +627,9 @@ remediation:
     # OFF in this profile: AMD GPU sensor (amd-smi): nothing to read on an
     # NVIDIA GPU.
     amd-GpuThermal:   null
+    # OFF in this profile: AMD GPU sensor (amd-smi): nothing to read on an
+    # NVIDIA GPU.
+    amd-GpuThermalWarn: null
     # OFF in this profile: AMD GPU sensor (amd-smi): nothing to read on an
     # NVIDIA GPU.
     amd-Kfd:          null

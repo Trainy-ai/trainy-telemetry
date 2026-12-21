@@ -134,6 +134,9 @@ remediation:
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
     GpuXid:           null
+    # OFF in this profile: NVIDIA GPU driver log line: nothing to read on an
+    # AMD GPU.
+    GpuMemScrub:      null
     # OFF in this profile: NVIDIA GPU sensor (nvidia-smi / DCGM): nothing to
     # read on an AMD GPU.
     GpuXidWarn:       null
@@ -430,16 +433,27 @@ remediation:
     # riser fault that survives a reboot and halves host-device bandwidth.
     # Gate width, not speed, which downshifts at idle under power management.
     amd-GpuPcie:      {taint: true}
-    # Junction temperature at the SW capping limit on two readings in a row --
-    # the only GPU temperature alarm an AMD node has, since GpuRawTemp reads
-    # nvidia-smi.
+    # The AMD eviction temperature, GpuRawTemp's counterpart: junction
+    # temperature at 104C on two readings in a row. One fixed number for the
+    # MI355X, which throttles from 100C and powers off at 112C with no hard-
+    # slowdown stage in between: 4C into throttling, 8C short of shutdown. The
+    # throttle point itself is amd-GpuThermalWarn's.
     # The AMD standard gives it the GpuRawTemp treatment: evict the job, hold
-    # an hour to cool, revalidate, return. Its trip point is pinned at 95C in
-    # npd.env, measured across the fleet (over a week, 800 GPUs on seven
-    # clusters never read above 88C; the card's own slowdown point is ~100C)
-    # rather than taken from the card.
+    # an hour to cool, revalidate, return. Until 2026-12-21 the trip point was
+    # pinned at 95C in npd.env, 5C before the part throttles at all: over
+    # three days the hottest of 1,272 fleet GPUs read exactly 95C with no
+    # thermal throttling on any of them, so the pin sat where healthy GPUs
+    # peak. AMD_JUNCTION_TEMP_MAX replaces the 104C for a cluster.
     # SENSOR OFF HERE (npd.amd.checks.gpuThermal: false): dead setting.
     amd-GpuThermal:   {taint: true, drain: true, holdFor: 1h}
+    # The AMD throttle warning, GpuThermal's counterpart: junction temperature
+    # at the GPU's own throttle point (100C on an MI355X, read from the card)
+    # on two readings in a row. From there the part lowers its clocks to hold
+    # its temperature, so jobs on it run slower and nothing is lost. Report-
+    # only everywhere: the eviction, a few degrees on, is amd-GpuThermal's.
+    # Same sensor and the same reading as that check, with its own switch
+    # (npd.amd.checks.gpuThermalWarn), on by default.
+    amd-GpuThermalWarn: {taint: false}
     # Mirrors GpuBus. /dev/kfd is the interface every ROCm process opens; if
     # it is missing or unopenable the node cannot run a single AMD workload.
     amd-Kfd:          {taint: true}
