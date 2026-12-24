@@ -224,8 +224,11 @@ remediation:
     # name the job, so this is inferred from the pattern, which was seen on 24
     # GPUs across 8 nodes within 7 ms, all one NVLink job (2026-12-14). GpuXid
     # still cordons when a GPU has ECC evidence, repeats the Xid, or the
-    # driver asks for a reset. Report-only by rule: it exists so that event
-    # does not cordon. Same 24-hour window as GpuXid.
+    # driver asks for a reset. Also every Xid 108 (NVLink remote translation
+    # error: a GPU accessed a peer's memory at an address that is not mapped,
+    # as when one process of a multi-GPU job exits before its peers); an Xid
+    # beside it that GpuXid acts on still cordons. Report-only by rule: it
+    # exists so those events do not cordon. Same 24-hour window as GpuXid.
     GpuXidWarn:       {taint: false}
     # Uncorrectable ECC, or correctable ECC climbing fast. A reboot clears
     # more fault classes than an in-place GPU reset.
